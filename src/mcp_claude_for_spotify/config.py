@@ -4,6 +4,8 @@ import os
 import re
 from pathlib import Path
 
+from .errors import AppError
+
 REDIRECT_URI = "http://127.0.0.1:8888/callback"
 SCOPES = (
     "user-library-read user-library-modify playlist-read-private "
@@ -46,6 +48,8 @@ def read_json(path: Path) -> dict | None:
         return json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         return None
+    except ValueError:
+        raise AppError(f"El archivo {path} está dañado. Bórralo y vuelve a intentarlo.") from None
 
 
 def client_id() -> str | None:

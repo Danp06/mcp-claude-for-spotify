@@ -1,5 +1,6 @@
 """Cliente HTTP: reintentos, 429, paginación y lotes."""
 import logging
+import re
 import time
 
 import httpx
@@ -10,6 +11,13 @@ from .errors import ApiError, AppError
 BASE_URL = "https://api.spotify.com/v1"
 MAX_WAIT = 60
 log = logging.getLogger("mcp-claude-for-spotify")
+# saltos de línea, controles y marcas que invierten el texto
+_UNSAFE = re.compile("[\x00-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]+")
+
+
+def _clean(obj: dict) -> dict:
+    """Los nombres los escribe cualquiera: que no puedan fingir líneas nuevas."""
+    return {k: _UNSAFE.sub(" ", v) if isinstance(v, str) else v for k, v in obj.items()}
 
 
 def chunks(seq: list, size: int):
@@ -68,7 +76,7 @@ class Api:
             if status == 204 or not response.content:
                 return None
             try:
-                return response.json()
+                return response.json(object_hook=_clean)
             except ValueError:
                 return None  # algunas respuestas del reproductor no son JSON
 

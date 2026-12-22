@@ -3,23 +3,28 @@ import re
 import unicodedata
 from collections import defaultdict
 from dataclasses import dataclass
+from functools import lru_cache
 
 from .models import Entry
 
 TOLERANCE_MS = 10_000
-_FEAT_BRACKETS = re.compile(r"[\(\[]\s*(?:feat|ft|featuring|with|con)\b\.?[^\)\]]*[\)\]]")
+_FEAT_BRACKETS = re.compile(r"[\(\[]\s*(?:feat|ft|featuring)\b\.?[^\)\]]*[\)\]]")
+# solo tildes y diéresis latinas: en otros alfabetos esas marcas cambian la palabra
+_ACCENTS = re.compile("[\u0300-\u036f]")
 _FEAT_BARE = re.compile(r"\s(?:feat\.|ft\.|featuring\s|feat\s|ft\s)[^\-\(\[]*")
 
 
+@lru_cache(maxsize=20_000)
 def normalize(text: str) -> str:
     """Sin tildes, mayúsculas, puntuación ni "feat."."""
     decomposed = unicodedata.normalize("NFKD", text)
-    plain = "".join(c for c in decomposed if not unicodedata.combining(c)).casefold()
+    plain = unicodedata.normalize("NFC", _ACCENTS.sub("", decomposed)).casefold()
     plain = _FEAT_BARE.sub(" ", _FEAT_BRACKETS.sub(" ", plain))
     words = "".join(c if c.isalnum() else " " for c in plain.replace("'", "").replace("’", ""))
     return " ".join(words.split()) or text.casefold().strip()
 
 
+@lru_cache(maxsize=20_000)
 def base_title(text: str) -> str:
     """Título sin la parte que distingue versiones: paréntesis y " - ...". """
     stripped = re.sub(r"[\(\[][^\)\]]*[\)\]]", " ", text).split(" - ")[0].strip()
@@ -34,12 +39,12 @@ def same_song(a: Entry, b: Entry) -> bool:
     """Criterio "seguro": es la misma canción aunque cambie el ID o el álbum."""
     if a.uri and a.uri == b.uri:
         return True
-    return (a.available or bool(a.uri)) and (b.available or bool(b.uri)) and (
+    return (
         a.kind == b.kind == "track"
-        and normalize(a.name) == normalize(b.name)
-        and artist_key(a) == artist_key(b) != frozenset()
+        and abs(a.duration_ms - b.duration_ms) < TOLERANCE_MS
         and a.explicit == b.explicit
-        and abs(a.duration_ms - b.duration_ms) < TOLERANCE_MS)
+        and normalize(a.name) == normalize(b.name)
+        and artist_key(a) == artist_key(b) != frozenset())
 
 
 @dataclass

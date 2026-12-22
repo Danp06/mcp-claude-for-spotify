@@ -51,7 +51,9 @@ Ejemplos: «muéstrame las repetidas de mis Me gusta», «une estas dos playlist
 
 ## Seguridad
 
-- Todo cambio es primero una vista previa (`dry_run=true`) y antes de aplicarlo se guarda un respaldo.
+- Todo cambio es primero una vista previa (`dry_run=true`); el servidor rechaza aplicar uno que no se
+  haya previsualizado. Antes de aplicarlo guarda un respaldo.
+- Los nombres de canciones y playlists se limpian de saltos de línea para que no finjan instrucciones.
 - Reescribir una playlist pierde la fecha en que se agregó cada canción; `move_tracks` la conserva.
 - No reescribe si hay archivos locales o canciones no disponibles.
 - El token y los respaldos quedan en tu carpeta de usuario, fuera del repositorio:

@@ -1,4 +1,6 @@
 """Cambios en playlists y restauración de respaldos."""
+from collections import Counter, defaultdict, deque
+
 from . import backups, duplicates
 from .api import chunks
 from .errors import ApiError, AppError
@@ -172,15 +174,7 @@ class Playlists(Library):
         pid = listing.playlist_id
         backup_id = backups.save("playlist_move", snapshot_data(pid, meta, entries))
 
-        def apply():
-            snapshot = meta.get("snapshot_id")
-            for start, insert_before, length in moves:
-                result = self.api.request("PUT", f"/playlists/{pid}/items", json={
-                    "range_start": start, "insert_before": insert_before,
-                    "range_length": length, "snapshot_id": snapshot})
-                snapshot = (result or {}).get("snapshot_id", snapshot)
-
-        self.guarded(backup_id, apply)
+        self.guarded(backup_id, lambda: self.apply_moves(pid, meta, moves))
         return self.confirm(pid, [entries[i].uri for i in target], backup_id, summary)
 
     # ---------- reescribir ----------
@@ -354,6 +348,9 @@ class Playlists(Library):
         target = [t["uri"] for t in saved]
         if uris_of(current) == target:
             return "La playlist ya está como en el respaldo."
+        now = uris_of(current)
+        if Counter(now) == Counter(target):
+            return self._restore_order(pid, meta, current, target, dry_run)
         self.check_rewritable(current)
         if not all(t["restorable"] for t in saved):
             raise AppError("El respaldo tiene archivos locales o canciones no disponibles; "
@@ -368,6 +365,27 @@ class Playlists(Library):
         backup_id = backups.save("playlist_rewrite", snapshot_data(pid, meta, current))
         self.guarded(backup_id, lambda: self.replace_all(pid, target))
         return self.confirm(pid, target, backup_id, summary)
+
+    def _restore_order(self, pid, meta, current, target, dry_run: bool) -> str:
+        """Mismas canciones en otro orden: se mueven, sin perder fechas."""
+        free = defaultdict(deque)
+        for index, entry in enumerate(current):
+            free[entry.uri].append(index)
+        moves = reorder_moves(list(range(len(current))), [free[uri].popleft() for uri in target])
+        summary = f"Devolver «{meta.get('name')}» al orden del respaldo (se conservan las fechas)."
+        if dry_run:
+            return f"{summary}\n\n{PREVIEW}"
+        backup_id = backups.save("playlist_move", snapshot_data(pid, meta, current))
+        self.guarded(backup_id, lambda: self.apply_moves(pid, meta, moves))
+        return self.confirm(pid, target, backup_id, summary)
+
+    def apply_moves(self, pid: str, meta: dict, moves) -> None:
+        snapshot = meta.get("snapshot_id")
+        for start, insert_before, length in moves:
+            result = self.api.request("PUT", f"/playlists/{pid}/items", json={
+                "range_start": start, "insert_before": insert_before,
+                "range_length": length, "snapshot_id": snapshot})
+            snapshot = (result or {}).get("snapshot_id", snapshot)
 
     def _restore_library(self, data: dict, dry_run: bool) -> str:
         undo_saved = not data["saved"]

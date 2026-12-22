@@ -63,7 +63,8 @@ def entry_from(obj: dict | None, added_at: str | None = None, is_local: bool = F
     elif kind == "album":
         extra = (obj.get("release_date") or "")[:4]
     return Entry(
-        uri=obj.get("uri"),
+        # si Spotify sustituyó la canción, la de tu biblioteca es la original
+        uri=(obj.get("linked_from") or {}).get("uri") or obj.get("uri"),
         name=obj.get("name") or "(sin título)",
         artists=tuple(a.get("name", "") for a in obj.get("artists") or ()),
         duration_ms=obj.get("duration_ms") or 0,

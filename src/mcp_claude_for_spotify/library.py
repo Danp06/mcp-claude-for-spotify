@@ -41,7 +41,7 @@ class Library:
             if entry.kind != "playlist":
                 raise AppError(f"{ref} no es una playlist.")
             return entry.id
-        match = re.fullmatch(r"\s*(?:spotify:playlist:|https://open\.spotify\.com/playlist/)?"
+        match = re.fullmatch(r"\s*(?:spotify:playlist:|https://open\.spotify\.com/(?:intl-[a-z]+/)?playlist/)?"
                              r"([A-Za-z0-9]{22})(?:\?.*)?\s*", ref)
         if not match:
             raise AppError("No reconozco esa playlist. Usa list_playlists y pasa «L1:3».")

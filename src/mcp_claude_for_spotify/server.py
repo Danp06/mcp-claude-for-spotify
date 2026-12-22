@@ -1,5 +1,7 @@
 """Herramientas MCP. La lógica vive en library.py y playlists.py."""
 import functools
+import inspect
+import json
 import logging
 import sys
 import threading
@@ -8,7 +10,7 @@ import httpx
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
-from . import __version__
+from . import __version__, backups
 from .api import Api
 from .auth import TokenManager
 from .errors import AppError
@@ -31,16 +33,40 @@ def build_server(factory=default_service) -> MCPServer:
     server = MCPServer("mcp-claude-for-spotify", version=__version__, instructions=INSTRUCTIONS, log_level="WARNING")
     service = functools.cache(factory)
     lock = threading.Lock()
+    previewed: set[str] = set()
 
     def tool(function):
-        """Registra la herramienta: una a la vez y con errores legibles."""
+        """Registra la herramienta: una a la vez, con errores legibles y sin
+        aplicar un cambio que no se haya previsualizado igual en esta sesión."""
+        signature = inspect.signature(function)
+
         @functools.wraps(function)
         def wrapper(*args, **kwargs):
+            bound = signature.bind(*args, **kwargs)
+            bound.apply_defaults()
+            call = dict(bound.arguments)
+            dry_run = call.pop("dry_run", None)
+            if call.get("backup_id", "") is None:
+                dry_run = None  # solo lista los respaldos
+            key = json.dumps([function.__name__, call], sort_keys=True, default=str)
             with lock:
+                if dry_run is False:
+                    if key not in previewed:
+                        raise ToolError("Primero la vista previa: llama igual con dry_run=true, muéstrala "
+                                        "al usuario y aplica solo si dice que sí.")
+                    previewed.discard(key)
+                done = len(backups.saved_ids)
                 try:
-                    return function(*args, **kwargs)
+                    result = function(*args, **kwargs)
                 except AppError as exc:
-                    raise ToolError(str(exc)) from None
+                    message = str(exc)
+                    if len(backups.saved_ids) > done and backups.saved_ids[-1] not in message:
+                        message += (f"\nEl cambio pudo aplicarse: revísalo antes de repetir. "
+                                    f"Respaldo: {backups.saved_ids[-1]}")
+                    raise ToolError(message) from None
+                if dry_run:
+                    previewed.add(key)
+                return result
         server.tool(structured_output=False)(wrapper)
         return wrapper
 

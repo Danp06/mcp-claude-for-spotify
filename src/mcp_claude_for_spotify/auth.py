@@ -158,6 +158,8 @@ def login(timeout: float = 300) -> None:
     result: dict = {}
 
     class Handler(BaseHTTPRequestHandler):
+        timeout = 5  # una conexión abierta y muda no puede bloquear el login
+
         def do_GET(self):
             if urlsplit(self.path).path != "/callback":
                 self.send_error(404)
@@ -196,13 +198,16 @@ def login(timeout: float = 300) -> None:
         raise AppError("Se acabó el tiempo sin respuesta del navegador.")
 
     with httpx.Client(timeout=30) as http:
-        response = http.post(TOKEN_URL, data={
-            "grant_type": "authorization_code",
-            "code": result["code"],
-            "redirect_uri": config.REDIRECT_URI,
-            "client_id": client_id,
-            "code_verifier": verifier,
-        })
+        try:
+            response = http.post(TOKEN_URL, data={
+                "grant_type": "authorization_code",
+                "code": result["code"],
+                "redirect_uri": config.REDIRECT_URI,
+                "client_id": client_id,
+                "code_verifier": verifier,
+            })
+        except httpx.HTTPError as exc:
+            raise AppError(f"No pude pedir el token (red): {type(exc).__name__}.") from None
         if response.status_code != 200:
             raise AppError(
                 f"Spotify no entregó el token (HTTP {response.status_code}, {_oauth_error(response)}).")

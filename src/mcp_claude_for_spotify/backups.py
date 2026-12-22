@@ -6,9 +6,13 @@ from . import config
 from .errors import AppError
 
 
+saved_ids: list[str] = []  # para nombrar el respaldo si algo falla después
+
+
 def save(operation: str, data: dict) -> str:
     backup_id = f"{datetime.now():%Y%m%d-%H%M%S-%f}-{operation}"
     update(backup_id, {"operation": operation, **data})
+    saved_ids.append(backup_id)
     return backup_id
 
 
