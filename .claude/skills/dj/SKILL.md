@@ -20,7 +20,8 @@ Ofrécelo una vez al terminar de ordenar; si no quiere, no insistas.
 
 1. Lee la playlist y detecta qué domina (géneros, épocas, artistas) y **qué le falta** para la curva:
    por ejemplo, pocas canciones para abrir o un salto brusco entre dos tramos.
-2. Propón **máximo 10**, cada una con el motivo en una línea y el tramo donde iría. Primero las que ya
+2. **Manda el género de la playlist:** los gustos solo sirven para escoger dentro de él, y busca también
+   fuera de la biblioteca. Si el usuario pide más de 10, puedes dar más. Propón **máximo 10** por tanda, cada una con el motivo en una línea y el tramo donde iría. Primero las que ya
    están en sus Me gusta y no en la playlist (`list_tracks` con `liked`); luego descubrimientos,
    ayudándote de `top_and_recent`. Son ideas tuyas: la API no da recomendaciones.
    **Filtra por género antes de proponer:** el nombre y el tipo de playlist mandan; que una canción esté
