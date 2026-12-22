@@ -1,0 +1,8 @@
+__pycache__/
+.venv/
+dist/
+# nada privado al repositorio
+config.json
+token.json
+respaldos/
+.env*
