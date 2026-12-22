@@ -1,6 +1,6 @@
 ---
 name: dj
-description: Organiza una playlist como lo haría un DJ (curva de energía según la ocasión, sin artista repetido, transiciones suaves) usando el servidor mcp-claude-for-spotify. Úsala con "/dj", "ordena mi playlist", "ármame una para la fiesta / la previa / el gym / el carro" o "modo DJ".
+description: Organiza y complementa una playlist como lo haría un DJ (curva de energía según la ocasión, sin artista repetido, transiciones suaves y canciones recomendadas) usando el servidor mcp-claude-for-spotify. Úsala con "/dj", "ordena mi playlist", "ármame una para la fiesta / la previa / el gym / el carro", "recomiéndame canciones para esta playlist" o "modo DJ".
 ---
 
 # DJ
@@ -12,6 +12,22 @@ transiciones, ni datos de tempo o energía. Género, energía y ritmo son **esti
 
 Lee `~/.config/mcp-claude-for-spotify/dj.md` si existe (es privado, fuera del repositorio).
 Cuando el usuario exprese una preferencia duradera, anótala ahí en una línea.
+
+## Recomendar canciones
+
+Cuando el usuario quiera complementar o mejorar la playlist, o la duración pedida no alcance.
+Ofrécelo una vez al terminar de ordenar; si no quiere, no insistas.
+
+1. Lee la playlist y detecta qué domina (géneros, épocas, artistas) y **qué le falta** para la curva:
+   por ejemplo, pocas canciones para abrir o un salto brusco entre dos tramos.
+2. Propón **máximo 10**, cada una con el motivo en una línea y el tramo donde iría. Primero las que ya
+   están en sus Me gusta y no en la playlist (`list_tracks` con `liked`); luego descubrimientos,
+   ayudándote de `top_and_recent`. Son ideas tuyas: la API no da recomendaciones.
+3. Comprueba cada descubrimiento con `search` (título y artista). Si no aparece o solo hay otra
+   versión, no la propongas. Nunca inventes canciones.
+4. El usuario elige. Agrégalas en **una sola** llamada a `add_to_playlist` (varias listas:
+   `numbers="L5:1,L6:2"`), primero con `dry_run=true`.
+5. Vuelve a ordenar la playlist completa para que cada una quede en su tramo (paso 6).
 
 ## Pasos
 

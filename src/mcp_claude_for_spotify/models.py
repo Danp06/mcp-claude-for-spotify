@@ -106,6 +106,14 @@ class Store:
                 f"No tengo la lista {list_id}. Los list_id duran lo que dura la sesión: vuelve a leerla.") from None
 
     def select(self, list_id: str, numbers: str | None) -> list[Entry]:
+        if numbers is not None and ":" in str(numbers):
+            # de varias listas a la vez: "L5:1,L6:2-3"; un número suelto sigue en la anterior
+            chosen, current = [], list_id
+            for part in str(numbers).split(","):
+                head, _, tail = part.rpartition(":")
+                current = head.strip() or current
+                chosen += self.select(current, tail)
+            return chosen
         listing = self.get(list_id)
         if numbers is None:
             return list(listing.entries)

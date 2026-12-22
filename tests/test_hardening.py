@@ -83,6 +83,15 @@ class Hardening(Case):
         self.assertIn("Comprobado", self.svc.restore_backup(backup_id, dry_run=False))
         self.assertEqual(self.uris(), start)
 
+    def test_agrega_de_varias_listas_en_una_llamada(self):
+        self.fake.playlist(self.fake.add_tracks(track(1)))
+        self.fake.add_tracks(track(2), track(3))
+        self.svc.search("a")
+        self.svc.search("b")
+        self.svc.add_to_playlist(PID, "L1", "L1:2,L2:3", dry_run=False)
+        self.assertEqual(self.uris(), [track(n)["uri"] for n in (1, 2, 3)])
+        self.assertEqual(len(self.fake.writes()), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

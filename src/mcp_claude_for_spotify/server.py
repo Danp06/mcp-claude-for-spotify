@@ -116,7 +116,8 @@ def build_server(factory=default_service) -> MCPServer:
     @tool
     def add_to_playlist(playlist: str, list_id: str, numbers: str, dry_run: bool = True,
                         allow_repeated: bool = False) -> str:
-        """Agrega a una playlist las canciones elegidas de una lista. Avisa si ya están."""
+        """Agrega a una playlist las canciones elegidas. Avisa si ya están.
+        Para juntar varias listas (p. ej. varias búsquedas): numbers="L5:1,L6:2"."""
         return service().add_to_playlist(playlist, list_id, numbers, dry_run, allow_repeated)
 
     @tool

@@ -52,7 +52,8 @@ Ejemplos: «muéstrame las repetidas de mis Me gusta», «une estas dos playlist
 ## Skill DJ
 
 Con `/dj` Claude ordena una playlist según la ocasión (previa, fiesta, gym, carro). `instalar.sh` la
-enlaza en tus skills. No mezcla audio: la energía y el ritmo son estimaciones. Tus gustos quedan en
+enlaza en tus skills. También recomienda canciones para
+complementarla y comprueba que existan. No mezcla audio: la energía y el ritmo son estimaciones. Tus gustos quedan en
 `~/.config/mcp-claude-for-spotify/dj.md`, fuera del repositorio.
 
 ## Seguridad
