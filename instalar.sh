@@ -28,6 +28,11 @@ uv run --frozen "$NAME" login "${args[@]}"
 claude mcp get "$NAME" >/dev/null 2>&1 ||
   claude mcp add --scope user "$NAME" -- uv run --directory "$PWD" --frozen "$NAME"
 
+# la skill DJ, disponible desde cualquier carpeta (no pisa una que ya tengas)
+skills="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills"
+mkdir -p "$skills"
+[[ -e "$skills/dj" || -L "$skills/dj" ]] || ln -s "$PWD/.claude/skills/dj" "$skills/dj"
+
 echo
 echo "Listo. Cierra Claude Code, ábrelo de nuevo y escribe:"
 echo "    Lee mis Me gusta, muéstrame las repetidas y no borres nada hasta que yo diga que sí."
