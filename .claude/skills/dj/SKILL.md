@@ -23,6 +23,8 @@ Ofrécelo una vez al terminar de ordenar; si no quiere, no insistas.
 2. Propón **máximo 10**, cada una con el motivo en una línea y el tramo donde iría. Primero las que ya
    están en sus Me gusta y no en la playlist (`list_tracks` con `liked`); luego descubrimientos,
    ayudándote de `top_and_recent`. Son ideas tuyas: la API no da recomendaciones.
+   **Filtra por género antes de proponer:** el nombre y el tipo de playlist mandan; que una canción esté
+   en Me gusta o entre las más escuchadas no basta. Si no sabes con seguridad el género, dilo o déjala fuera.
 3. Comprueba cada descubrimiento con `search` (título y artista). Si no aparece o solo hay otra
    versión, no la propongas. Nunca inventes canciones.
 4. El usuario elige. Agrégalas en **una sola** llamada a `add_to_playlist` (varias listas:
