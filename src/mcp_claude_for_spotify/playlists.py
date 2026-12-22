@@ -351,6 +351,9 @@ class Playlists(Library):
         now = uris_of(current)
         if Counter(now) == Counter(target):
             return self._restore_order(pid, meta, current, target, dry_run)
+        missing = Counter(target) - Counter(now)
+        if not Counter(now) - Counter(target) and all(t["restorable"] for t in saved if t["uri"] in missing):
+            return self._restore_missing(pid, meta, current, saved, list(missing.elements()), dry_run)
         self.check_rewritable(current)
         if not all(t["restorable"] for t in saved):
             raise AppError("El respaldo tiene archivos locales o canciones no disponibles; "
@@ -377,6 +380,30 @@ class Playlists(Library):
             return f"{summary}\n\n{PREVIEW}"
         backup_id = backups.save("playlist_move", snapshot_data(pid, meta, current))
         self.guarded(backup_id, lambda: self.apply_moves(pid, meta, moves))
+        return self.confirm(pid, target, backup_id, summary)
+
+    def _restore_missing(self, pid, meta, current, saved, missing: list, dry_run: bool) -> str:
+        """Solo faltan canciones: se agregan y se mueven a su sitio, sin tocar el resto
+        (sirve aunque haya canciones no disponibles)."""
+        names = {t["uri"]: t["name"] for t in saved}
+        summary = (f"Devolver {len(missing)} a «{meta.get('name')}», cada una a su sitio:\n"
+                   + "\n".join(f"  - {names[u]}" for u in missing[:100])
+                   + "\n⚠ Las que vuelven quedan con la fecha de hoy.")
+        if dry_run:
+            return f"{summary}\n\n{PREVIEW}"
+        backup_id = backups.save("playlist_add", snapshot_data(pid, meta, current))
+        target = [t["uri"] for t in saved]
+
+        def apply():
+            self.add_uris(pid, missing)
+            free = defaultdict(deque)
+            for index, uri in enumerate(uris_of(current) + missing):
+                free[uri].append(index)
+            order = [free[uri].popleft() for uri in target]
+            fresh = self.api.get(f"/playlists/{pid}")
+            self.apply_moves(pid, fresh, reorder_moves(list(range(len(target))), order))
+
+        self.guarded(backup_id, apply)
         return self.confirm(pid, target, backup_id, summary)
 
     def apply_moves(self, pid: str, meta: dict, moves) -> None:

@@ -73,6 +73,16 @@ class Hardening(Case):
         self.assertEqual(self.uris(), start)
         self.assertTrue(all("range_start" in c[3] for c in self.fake.writes()))
 
+    def test_restaura_lo_quitado_aunque_haya_no_disponibles(self):
+        lid = self.playlist(track(1), track(2), track(9, is_playable=False), track(3), track(4))
+        start = list(self.uris())
+        out = self.svc.remove_from_playlist(lid, "2,4", dry_run=False)
+        self.uris().reverse()
+        backup_id = out.rsplit("Respaldo: ", 1)[1]
+        self.assertIn("Vista previa", self.svc.restore_backup(backup_id))
+        self.assertIn("Comprobado", self.svc.restore_backup(backup_id, dry_run=False))
+        self.assertEqual(self.uris(), start)
+
 
 if __name__ == "__main__":
     unittest.main()
