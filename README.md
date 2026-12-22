@@ -27,20 +27,16 @@ Si buscas una vía autorizada, usa el conector oficial de Spotify para Claude.
 1. En <https://developer.spotify.com/dashboard> crea una app, marca **Web API** y agrega este
    Redirect URI exacto: `http://127.0.0.1:8888/callback`. Copia el **Client ID**.
    No uses el Client Secret ni publiques tu Client ID.
-2. Descarga el repositorio y entra a su carpeta:
+2. Descarga el repositorio, entra a su carpeta y ejecuta:
 
    ```bash
-   uv sync
-   uv run mcp-claude-for-spotify login --client-id TU_CLIENT_ID
+   bash instalar.sh
    ```
 
-3. Regístralo en Claude Code y reinícialo:
+   Pide el Client ID, abre el navegador para autorizar y registra el servidor. Después reinicia Claude Code.
 
-   ```bash
-   claude mcp add --scope user mcp-claude-for-spotify -- uv run --directory "$PWD" --frozen mcp-claude-for-spotify
-   ```
-
-La sesión dura 180 días; después repite el `login`. Otros comandos: `status` y `logout`.
+La sesión dura 180 días; después vuelve a ejecutar `bash instalar.sh`. Otros comandos:
+`uv run mcp-claude-for-spotify status` y `logout`.
 
 ## Herramientas
 
