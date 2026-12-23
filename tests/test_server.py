@@ -30,7 +30,7 @@ class Stdio(Case):
         rest, _ = process.communicate(timeout=20)
         self.assertEqual(rest, "")
         tools = {t["name"]: t for t in replies[2]["result"]["tools"]}
-        self.assertEqual(len(tools), 19)
+        self.assertEqual(len(tools), 20)
         writers = ["remove_liked", "save_liked", "create_playlist", "add_to_playlist", "remove_from_playlist",
                    "move_tracks", "rewrite_playlist", "copy_or_merge_playlists", "edit_playlist",
                    "unfollow_playlist", "follow_artist", "unfollow_artist", "restore_backup"]

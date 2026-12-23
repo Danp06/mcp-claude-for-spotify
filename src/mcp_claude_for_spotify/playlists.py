@@ -2,7 +2,7 @@
 from bisect import bisect_left
 from collections import Counter, defaultdict, deque
 
-from . import backups, duplicates
+from . import backups, duplicates, usage
 from .api import chunks
 from .errors import ApiError, AppError
 from .library import PREVIEW, Library, bullet
@@ -197,6 +197,7 @@ class Playlists(Library):
         if not moves:
             return "Ya están en ese orden."
         summary += f"\nSon {len(moves)} movimiento(s), una petición a Spotify cada uno."
+        summary += usage.warning(len(moves) + 2 + total // 100)
         if dry_run:
             return f"{summary}\n\n{PREVIEW}"
         pid = listing.playlist_id

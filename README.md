@@ -45,7 +45,7 @@ La sesión dura 180 días; después vuelve a ejecutar `bash instalar.sh`. Otros 
 | Leer y buscar | `list_playlists`, `list_tracks`, `search`, `top_and_recent` |
 | Limpiar | `find_duplicates`, `remove_liked`, `save_liked` |
 | Playlists | `create_playlist`, `add_to_playlist`, `remove_from_playlist`, `move_tracks`, `rewrite_playlist`, `copy_or_merge_playlists`, `edit_playlist`, `unfollow_playlist` |
-| Otros | `follow_artist`, `unfollow_artist`, `playback`, `restore_backup` |
+| Otros | `follow_artist`, `unfollow_artist`, `playback`, `restore_backup`, `quota_status` |
 
 Ejemplos: «muéstrame las repetidas de mis Me gusta», «une estas dos playlists en una nueva».
 
@@ -77,6 +77,10 @@ estimación de Claude, no un dato de Spotify. Las playlists editoriales de Spoti
 Spotify limita las peticiones de tu app. Antes de cambiar una playlist se comprueba su
 `snapshot_id` (1 petición) y solo se vuelve a leer entera si cambió. `move_tracks` mueve
 únicamente lo que está fuera de orden, una petición por bloque, y la vista previa dice cuántas.
+
+Spotify no publica el límite. La herramienta cuenta sus peticiones y, cuando la cuota se agota,
+anota cuántas llevaba y cuánto hay que esperar; `quota_status` lo muestra y `move_tracks` avisa
+si puede que no alcance. Los registros (`peticiones.log`, `cortes.log`) quedan junto a los respaldos.
 
 ## Desarrollo
 

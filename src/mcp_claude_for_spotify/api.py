@@ -5,6 +5,7 @@ import time
 
 import httpx
 
+from . import usage
 from .auth import TokenManager
 from .errors import ApiError, AppError
 
@@ -40,6 +41,7 @@ class Api:
         attempts = 0
         while True:
             attempts += 1
+            usage.count()
             try:
                 response = self.http.request(
                     method, BASE_URL + path, params=params, json=json,
@@ -60,7 +62,7 @@ class Api:
                 wait = _retry_after(response)
                 _, reason = _error_body(response)
                 if reason == "QUOTA_EXCEEDED":
-                    raise ApiError(429, "Se agotó la cuota de tu app en Spotify. No reintento; prueba más tarde.", reason)
+                    raise ApiError(429, usage.cut(wait), reason)
                 limit = 4 if is_read else 3
                 if wait is not None and wait <= MAX_WAIT and attempts < limit:
                     log.warning("429: espero %s s", wait)

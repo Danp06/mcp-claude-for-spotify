@@ -10,7 +10,7 @@ import httpx
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
-from . import __version__, backups
+from . import __version__, backups, usage
 from .api import Api
 from .auth import TokenManager
 from .errors import AppError
@@ -176,6 +176,11 @@ def build_server(factory=default_service) -> MCPServer:
     def restore_backup(backup_id: str | None = None, dry_run: bool = True) -> str:
         """Sin backup_id lista los respaldos; con él deshace ese cambio."""
         return service().restore_backup(backup_id, dry_run)
+
+    @tool
+    def quota_status() -> str:
+        """Peticiones hechas y dónde se ha agotado la cuota. No consulta a Spotify."""
+        return usage.report()
 
     return server
 

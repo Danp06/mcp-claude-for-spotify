@@ -9,7 +9,7 @@ from urllib.parse import parse_qs, urlsplit
 import httpx
 from base import Case, track
 
-from mcp_claude_for_spotify import auth, config
+from mcp_claude_for_spotify import auth, config, usage
 from mcp_claude_for_spotify.errors import ApiError, AppError, LoginRequired
 
 
@@ -93,6 +93,18 @@ class Http(Case):
         with self.assertRaises(ApiError):
             self.svc.list_tracks("liked")
         self.assertEqual(self.slept, [])
+
+    def test_cuenta_peticiones_y_anota_el_corte(self):
+        self.assertEqual(usage.warning(1000), "")
+        self.svc.list_tracks("liked")
+        self.fake.fail.append(("GET", "/me/tracks", httpx.Response(
+            429, headers={"Retry-After": "7500"}, json={"error": {"reason": "QUOTA_EXCEEDED"}})))
+        with self.assertRaisesRegex(ApiError, "2 h 05 min"):
+            self.svc.list_tracks("liked")
+        self.assertEqual(usage.used(), (2, 2))
+        self.assertEqual([(c["hour"], c["retry_after"]) for c in usage.cuts()], [(2, 7500)])
+        self.assertIn("2 en 1 h", usage.report())
+        self.assertIn("no alcance", usage.warning(1))
 
     def test_escritura_no_se_repite_tras_error_500(self):
         self.fake.fail.append(("POST", "/me/playlists", httpx.Response(500)))
