@@ -1,4 +1,5 @@
 """Cambios en playlists y restauración de respaldos."""
+from bisect import bisect_left
 from collections import Counter, defaultdict, deque
 
 from . import backups, duplicates
@@ -25,37 +26,63 @@ def uris_of(entries) -> list:
     return [e.uri for e in entries]
 
 
+def _already_ordered(positions: list[int]) -> set[int]:
+    """La subsecuencia creciente más larga: esas no hace falta moverlas."""
+    tails, ends, previous = [], [], []
+    for index, value in enumerate(positions):
+        at = bisect_left(tails, value)
+        previous.append(ends[at - 1] if at else None)
+        tails[at:at + 1] = [value]
+        ends[at:at + 1] = [index]
+    keep, index = set(), ends[-1] if ends else None
+    while index is not None:
+        keep.add(positions[index])
+        index = previous[index]
+    return keep
+
+
 def reorder_moves(current: list, target: list[int]) -> list[tuple[int, int, int]]:
     """Movimientos (range_start, insert_before, range_length) para llevar las
-    posiciones `current` al orden `target` (ambas son índices originales)."""
+    posiciones `current` al orden `target` (ambas son índices originales).
+    Cada movimiento es una petición: solo se mueve lo que está fuera de orden,
+    y las seguidas van juntas."""
     order, moves, i = list(current), [], 0
+    where = {item: n for n, item in enumerate(order)}
+    keep = _already_ordered([where[item] for item in target])
+    keep = {order[n] for n in keep}
     while i < len(target):
-        if order[i] == target[i]:
+        if target[i] in keep:
             i += 1
             continue
         start = order.index(target[i])
         length = 1
-        while start + length < len(order) and i + length < len(target) and order[start + length] == target[i + length]:
+        while (start + length < len(order) and i + length < len(target)
+               and target[i + length] not in keep and order[start + length] == target[i + length]):
             length += 1
-        moves.append((start, i, length))
-        order[i:i] = [order.pop(start) for _ in range(length)]
+        before = order.index(target[i - 1]) + 1 if i else 0
+        if before != start:
+            moves.append((start, before, length))
+            block = order[start:start + length]
+            del order[start:start + length]
+            at = before if before < start else before - length
+            order[at:at] = block
         i += length
     return moves
 
 
 class Playlists(Library):
-    def fresh(self, list_id: str):
+    def fresh(self, list_id: str, force: bool = False):
         """Relee la playlist de una lista y se detiene si cambió desde entonces."""
         listing = self.store.get(list_id)
         if listing.source != "playlist":
             raise AppError(f"{list_id} no es la lista de una playlist. Usa list_tracks con la playlist.")
-        meta, entries = self.read_playlist(listing.playlist_id)
+        meta, entries = self.read_playlist(listing.playlist_id, force)
         if uris_of(entries) != uris_of(listing.entries):
             raise AppError("La playlist cambió desde que la leí. No toco nada: vuelve a usar list_tracks.")
         return listing, meta, entries
 
     def confirm(self, pid: str, expected: list, backup_id: str, summary: str) -> str:
-        meta, entries = self.read_playlist(pid)
+        meta, entries = self.read_playlist(pid, force=True)
         fresh = self.store.add("playlist", f"Playlist «{meta.get('name')}»", entries,
                                playlist_id=pid, snapshot_id=meta.get("snapshot_id"))
         check = (f"Comprobado: quedó como se esperaba ({len(entries)} canciones)."
@@ -169,6 +196,7 @@ class Playlists(Library):
                    + bullet([entries[i] for i in moving]))
         if not moves:
             return "Ya están en ese orden."
+        summary += f"\nSon {len(moves)} movimiento(s), una petición a Spotify cada uno."
         if dry_run:
             return f"{summary}\n\n{PREVIEW}"
         pid = listing.playlist_id
@@ -193,7 +221,7 @@ class Playlists(Library):
 
     def rewrite_playlist(self, list_id: str, order: str | None = None, remove: str | None = None,
                          dry_run: bool = True) -> str:
-        listing, meta, entries = self.fresh(list_id)
+        listing, meta, entries = self.fresh(list_id, force=True)
         total = len(entries)
         self.check_rewritable(entries)
         removed = set(parse_numbers(remove, total)) if remove else set()
@@ -343,7 +371,7 @@ class Playlists(Library):
 
     def _restore_tracks(self, data: dict, dry_run: bool) -> str:
         pid = data["playlist_id"]
-        meta, current = self.read_playlist(pid)
+        meta, current = self.read_playlist(pid, force=True)
         saved = data["tracks"]
         target = [t["uri"] for t in saved]
         if uris_of(current) == target:

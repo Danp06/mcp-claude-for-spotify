@@ -50,8 +50,8 @@ class Duplicates(unittest.TestCase):
             for start, before, length in reorder_moves(order, target):
                 block = order[start:start + length]
                 del order[start:start + length]
-                order[before:before] = block
-                self.assertLess(before, start)
+                at = before if before < start else before - length
+                order[at:at] = block
             self.assertEqual(order, target)
 
 
@@ -118,6 +118,18 @@ class Playlist(Case):
         self.assertEqual(self.uris(), [start[i] for i in (4, 1, 0, 2, 3, 5)])
         self.assertIn("Comprobado", out)
         self.assertTrue(all("uris" not in c[3] for c in self.fake.writes()))
+
+    def test_releer_sin_cambios_cuesta_una_peticion(self):
+        lid = self.playlist(*[track(n) for n in range(250)])
+        self.fake.calls.clear()
+        self.svc.move_tracks(lid, "250", 1)
+        self.assertEqual(len(self.fake.calls), 1)
+
+    def test_mover_una_cancion_es_un_solo_movimiento(self):
+        for source, destination in ((0, 249), (249, 0), (100, 30)):
+            target = list(range(250))
+            target.insert(destination, target.pop(source))
+            self.assertEqual(len(reorder_moves(list(range(250)), target)), 1)
 
     def test_se_detiene_si_cambio(self):
         lid = self.playlist(track(1), track(2))

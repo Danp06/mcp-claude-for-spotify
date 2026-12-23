@@ -72,6 +72,12 @@ complementarla y comprueba que existan. No mezcla audio: la energía y el ritmo 
 Sin `audio-features` ni recomendaciones; búsqueda de 10 en 10. El orden por género o energía es una
 estimación de Claude, no un dato de Spotify. Las playlists editoriales de Spotify no se pueden leer.
 
+## Cuota
+
+Spotify limita las peticiones de tu app. Antes de cambiar una playlist se comprueba su
+`snapshot_id` (1 petición) y solo se vuelve a leer entera si cambió. `move_tracks` mueve
+únicamente lo que está fuera de orden, una petición por bloque, y la vista previa dice cuántas.
+
 ## Desarrollo
 
 ```bash

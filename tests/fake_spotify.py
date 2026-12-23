@@ -66,11 +66,15 @@ class FakeSpotify:
         more = offset + limit < len(rows)
         return httpx.Response(200, json={"items": rows[offset:offset + limit], "next": "x" if more else None})
 
+    def snapshot(self, pid):
+        p = self.playlists[pid]
+        return f"s{p['version']}-{hash(tuple(p['uris']))}"
+
     def meta(self, pid):
         p = self.playlists[pid]
         return {"type": "playlist", "id": pid, "uri": f"spotify:playlist:{pid}", "name": p["name"],
                 "description": p["description"], "public": p["public"], "collaborative": False,
-                "snapshot_id": f"s{p['version']}", "items": {"total": len(p["uris"])},
+                "snapshot_id": self.snapshot(pid), "items": {"total": len(p["uris"])},
                 "owner": {"display_name": "yo"}}
 
     def route(self, method, path, query, body):
@@ -128,14 +132,14 @@ class FakeSpotify:
                 assert len(body["uris"]) <= 100
                 p["uris"] = list(body["uris"])
             else:
-                assert body["snapshot_id"] == f"s{p['version']}", "snapshot viejo"
+                assert body["snapshot_id"] == self.snapshot(pid), "snapshot viejo"
                 start, before, length = body["range_start"], body["insert_before"], body["range_length"]
                 block = p["uris"][start:start + length]
                 rest = p["uris"][:start] + p["uris"][start + length:]
                 at = before if before <= start else before - length
                 p["uris"] = rest[:at] + block + rest[at:]
             p["version"] += 1
-            return ok(200, json={"snapshot_id": f"s{p['version']}"})
+            return ok(200, json={"snapshot_id": self.snapshot(pid)})
         if path == "/me/player/devices":
             return ok(200, json={"devices": self.devices})
         if path.startswith("/me/player/"):

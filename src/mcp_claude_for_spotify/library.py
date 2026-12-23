@@ -20,6 +20,7 @@ class Library:
     def __init__(self, api: Api, store: Store | None = None):
         self.api = api
         self.store = store or Store()
+        self._cache: dict[str, tuple[str, list[Entry]]] = {}  # playlist -> (snapshot_id, canciones)
 
     # ---------- lectura ----------
 
@@ -27,10 +28,18 @@ class Library:
         return [entry_from(row.get("track"), row.get("added_at"))
                 for row in self.api.paginate("/me/tracks", 50)]
 
-    def read_playlist(self, playlist_id: str) -> tuple[dict, list[Entry]]:
+    def read_playlist(self, playlist_id: str, force: bool = False) -> tuple[dict, list[Entry]]:
+        """Si el snapshot_id no cambió, reutiliza las canciones ya leídas (1 petición
+        en vez de 1 por cada 100). force=True las vuelve a pedir siempre."""
         meta = self.api.get(f"/playlists/{playlist_id}")
+        snapshot = meta.get("snapshot_id")
+        cached = self._cache.get(playlist_id)
+        if not force and snapshot and cached and cached[0] == snapshot:
+            return meta, list(cached[1])
         rows = self.api.paginate(f"/playlists/{playlist_id}/items", 100, additional_types="track,episode")
         entries = [entry_from(r.get("item"), r.get("added_at"), r.get("is_local", False)) for r in rows]
+        if snapshot:
+            self._cache[playlist_id] = (snapshot, list(entries))
         return meta, entries
 
     def playlist_id(self, ref: str) -> str:
@@ -57,7 +66,7 @@ class Library:
             listing = self.store.add("liked", "Me gusta", self.read_liked())
         else:
             pid = self.playlist_id(source)
-            meta, entries = self.read_playlist(pid)
+            meta, entries = self.read_playlist(pid, force=True)  # pedir leer es leer de verdad
             listing = self.store.add("playlist", f"Playlist «{meta.get('name')}»", entries,
                                      playlist_id=pid, snapshot_id=meta.get("snapshot_id"))
         return models.render(listing, show)
@@ -153,7 +162,9 @@ class Library:
         data = {"changed": [{"uri": e.uri, "name": e.label(), "added_at": e.added_at} for e in pending],
                 "saved": saved}
         if kind == "track":
-            data["liked_before"] = [{"uri": e.uri, "added_at": e.added_at} for e in self.read_liked()]
+            listing = self.store.get(list_id.split(":")[0])
+            liked = listing.entries if listing.source == "liked" else self.read_liked()
+            data["liked_before"] = [{"uri": e.uri, "added_at": e.added_at} for e in liked]
         backup_id = backups.save(operation, data)
         uris = [e.uri for e in pending]
         try:
