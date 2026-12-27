@@ -14,11 +14,17 @@ MAX_WAIT = 60
 log = logging.getLogger("mcp-claude-for-spotify")
 # saltos de línea, controles y marcas que invierten el texto
 _UNSAFE = re.compile("[\x00-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]+")
+# caracteres que no se ven pero un modelo sí lee: sirven para esconder instrucciones
+_INVISIBLE = re.compile("[\u200b\u200e\u200f\u061c\u2060-\u2064\ufeff\U000e0000-\U000e007f]+")
+
+
+def clean_text(text: str) -> str:
+    return _UNSAFE.sub(" ", _INVISIBLE.sub("", text))
 
 
 def _clean(obj: dict) -> dict:
     """Los nombres los escribe cualquiera: que no puedan fingir líneas nuevas."""
-    return {k: _UNSAFE.sub(" ", v) if isinstance(v, str) else v for k, v in obj.items()}
+    return {k: clean_text(v) if isinstance(v, str) else v for k, v in obj.items()}
 
 
 def chunks(seq: list, size: int):
@@ -106,7 +112,7 @@ def _retry_after(response) -> int | None:
 def _error_body(response) -> tuple[str, str | None]:
     try:
         error = response.json()["error"]
-        return str(error.get("message", "")), error.get("reason")
+        return clean_text(str(error.get("message", ""))), error.get("reason")
     except (ValueError, KeyError, TypeError, AttributeError):
         return "", None
 

@@ -9,6 +9,7 @@ import threading
 import httpx
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
+from mcp.types import ToolAnnotations
 
 from . import __version__, backups, usage
 from .api import Api
@@ -67,7 +68,11 @@ def build_server(factory=default_service) -> MCPServer:
                 if dry_run:
                     previewed.add(key)
                 return result
-        server.tool(structured_output=False)(wrapper)
+        # para que el cliente distinga lo que solo lee de lo que cambia algo
+        changes = "dry_run" in signature.parameters
+        hints = ToolAnnotations(read_only_hint=not changes and function.__name__ != "playback",
+                                destructive_hint=changes)
+        server.tool(structured_output=False, annotations=hints)(wrapper)
         return wrapper
 
     @tool

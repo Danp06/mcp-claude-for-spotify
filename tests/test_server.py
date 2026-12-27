@@ -36,6 +36,9 @@ class Stdio(Case):
                    "unfollow_playlist", "follow_artist", "unfollow_artist", "restore_backup"]
         for name in writers:
             self.assertIs(tools[name]["inputSchema"]["properties"]["dry_run"]["default"], True, name)
+            self.assertIs(tools[name]["annotations"]["readOnlyHint"], False, name)
+        readers = {n for n, t in tools.items() if t["annotations"]["readOnlyHint"]}
+        self.assertEqual(readers, set(tools) - set(writers) - {"playback"})
         self.assertTrue(replies[3]["result"]["isError"])
         self.assertIn("L9", replies[3]["result"]["content"][0]["text"])
 

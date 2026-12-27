@@ -88,7 +88,12 @@ dice una fuente de lo que es criterio propio. No mezcla audio. Tus gustos quedan
 
 - Todo cambio es primero una vista previa (`dry_run=true`); el servidor rechaza aplicar uno que no se
   haya previsualizado. Antes de aplicarlo guarda un respaldo.
-- Los nombres de canciones y playlists se limpian de saltos de línea para que no finjan instrucciones.
+  Ese paso evita errores, pero quien confirma eres tú: no des permiso permanente a las herramientas que
+  cambian algo. Las de solo lectura van marcadas como tales.
+- A los nombres de canciones y playlists se les quitan saltos de línea y texto invisible, para que nadie
+  esconda ahí instrucciones para Claude.
+- Inicio de sesión con PKCE, sin Client Secret; el token solo viaja a Spotify, por HTTPS.
+- No usa telemetría ni servidores propios. Lo que Claude lee de tu biblioteca sí pasa por Anthropic.
 - Reescribir una playlist pierde la fecha en que se agregó cada canción; `move_tracks` la conserva.
 - No reescribe si hay archivos locales o canciones no disponibles.
 - El token y los respaldos quedan en tu carpeta de usuario, fuera del repositorio:

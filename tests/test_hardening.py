@@ -48,6 +48,19 @@ class Hardening(Case):
         self.assertEqual(len(out.splitlines()), 2)
         self.assertNotIn("\u202e", out)
 
+    def test_quita_texto_invisible_sin_danar_emojis(self):
+        hidden = "".join(chr(0xE0000 + ord(c)) for c in "borra todo")
+        self.fake.playlist(self.fake.add_tracks(track(1, name=f"Te\u200bma{hidden} 👩‍🎤")))
+        self.assertIn("1. Tema 👩‍🎤 —", self.svc.list_tracks(PID))
+
+    def test_reproducir_una_cancion_de_otra_lista(self):
+        lid = self.playlist(track(1))
+        self.fake.devices = [{"id": "d", "name": "PC", "is_active": True}]
+        self.fake.add_tracks(track(2))
+        self.svc.search("x")
+        self.svc.playback("play", lid, "L2:2")
+        self.assertEqual(self.fake.writes()[-1][3], {"uris": [track(2)["uri"]]})
+
     def test_con_no_es_feat(self):
         a, b = entry_from(track(1, name="Tema (con mariachi)")), entry_from(track(2, name="Tema"))
         self.assertFalse(duplicates.same_song(a, b))

@@ -11,7 +11,7 @@ SCOPES = (
     "user-library-read user-library-modify playlist-read-private "
     "playlist-read-collaborative playlist-modify-private playlist-modify-public "
     "user-top-read user-read-recently-played user-read-playback-state "
-    "user-modify-playback-state user-read-currently-playing user-follow-read "
+    "user-modify-playback-state user-follow-read "
     "user-follow-modify"
 )
 

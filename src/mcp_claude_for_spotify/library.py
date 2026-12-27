@@ -115,7 +115,10 @@ class Library:
         extra = sum(len(g.drop) for g in safe)
         lines = [f"{listing.title} ({listing.list_id}): {len(safe)} repetidas seguras "
                  f"({extra} copias de más) y {len(review)} grupos para revisar."]
-        show = lambda n: f"{n}. {listing.entries[n - 1].line()}"
+
+        def show(n: int) -> str:
+            return f"{n}. {listing.entries[n - 1].line()}"
+
         if safe:
             lines.append("\n## Seguras (se conserva la agregada más recientemente)")
             for group in safe:
@@ -237,7 +240,8 @@ class Library:
             if len(chosen) != 1:
                 raise AppError("Elige un solo artista, álbum o playlist.")
             return {"context_uri": first.uri}
-        if listing.source == "playlist" and (numbers is None or len(chosen) == 1):
+        one_list = ":" not in str(numbers)  # "L5:1,L6:2" junta varias
+        if listing.source == "playlist" and one_list and (numbers is None or len(chosen) == 1):
             position = models.parse_numbers(numbers, len(listing.entries))[0] - 1 if numbers else 0
             return {"context_uri": f"spotify:playlist:{listing.playlist_id}", "offset": {"position": position}}
         playable = [e.uri for e in chosen if e.restorable and e.kind in ("track", "episode")]

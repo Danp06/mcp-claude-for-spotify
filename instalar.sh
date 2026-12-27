@@ -23,10 +23,11 @@ if [[ ! -f "$config" && -z "${MCP_SPOTIFY_CLIENT_ID:-}" ]]; then
   args=(--client-id "$client_id")
 fi
 
-uv run --frozen "$NAME" login "${args[@]}"
+uv run --frozen "$NAME" login ${args[@]+"${args[@]}"}  # así también sirve en el bash viejo de macOS
 
-claude mcp get "$NAME" >/dev/null 2>&1 ||
-  claude mcp add --scope user "$NAME" -- uv run --directory "$PWD" --frozen "$NAME"
+# se registra de nuevo por si moviste la carpeta
+claude mcp remove --scope user "$NAME" >/dev/null 2>&1 || true
+claude mcp add --scope user "$NAME" -- uv run --directory "$PWD" --frozen "$NAME"
 
 # la skill DJ, disponible desde cualquier carpeta (no pisa una que ya tengas)
 skills="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills"
