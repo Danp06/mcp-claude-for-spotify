@@ -10,6 +10,7 @@ from .models import Entry, parse_numbers
 
 
 def snapshot_data(pid: str, meta: dict, entries: list[Entry]) -> dict:
+    """Lo que se guarda en el respaldo para poder rehacer la playlist."""
     return {
         "playlist_id": pid,
         "name": meta.get("name"),
@@ -71,6 +72,9 @@ def reorder_moves(current: list, target: list[int]) -> list[tuple[int, int, int]
 
 
 class Playlists(Library):
+    """Cambios en playlists. Todos siguen los mismos pasos: comprobar, vista previa, respaldo,
+    aplicar y releer."""
+
     def fresh(self, list_id: str, force: bool = False):
         """Relee la playlist de una lista y se detiene si cambió desde entonces."""
         listing = self.store.get(list_id)
@@ -82,6 +86,7 @@ class Playlists(Library):
         return listing, meta, entries
 
     def confirm(self, pid: str, expected: list, backup_id: str, summary: str) -> str:
+        """Relee desde Spotify y dice si quedó como se esperaba; no se fía de que no hubo error."""
         meta, entries = self.read_playlist(pid, force=True)
         fresh = self.store.add("playlist", f"Playlist «{meta.get('name')}»", entries,
                                playlist_id=pid, snapshot_id=meta.get("snapshot_id"))
@@ -91,6 +96,7 @@ class Playlists(Library):
         return f"{summary}\n\n{check} Nueva lista: {fresh.list_id}.\nRespaldo: {backup_id}"
 
     def guarded(self, backup_id: str, action):
+        """Si algo falla a mitad de un cambio, el error dice con qué respaldo deshacerlo."""
         try:
             return action()
         except AppError as exc:
@@ -150,6 +156,7 @@ class Playlists(Library):
         return self.confirm(pid, uris_of(current) + uris_of(adding), backup_id, summary)
 
     def remove_from_playlist(self, list_id: str, numbers: str, dry_run: bool = True) -> str:
+        """Quita por URI. Rechaza las que están dos veces, porque Spotify borraría ambas."""
         listing, meta, entries = self.fresh(list_id)
         chosen = [entries[n - 1] for n in parse_numbers(numbers, len(entries))]
         impossible = [e for e in chosen if not e.uri or e.is_local]
@@ -181,6 +188,7 @@ class Playlists(Library):
         return self.confirm(pid, [u for u in all_uris if u not in gone], backup_id, summary)
 
     def move_tracks(self, list_id: str, numbers: str, before: int, dry_run: bool = True) -> str:
+        """Reordena moviendo, que conserva la fecha en que se agregó cada canción."""
         listing, meta, entries = self.fresh(list_id)
         total = len(entries)
         chosen = parse_numbers(numbers, total)
@@ -214,6 +222,7 @@ class Playlists(Library):
 
     @staticmethod
     def check_rewritable(entries: list[Entry]) -> None:
+        """Reescribir borra y vuelve a agregar: se niega si algo no se podría volver a agregar."""
         blocked = [e for e in entries if not e.restorable]
         if blocked:
             raise AppError(
@@ -222,6 +231,7 @@ class Playlists(Library):
 
     def rewrite_playlist(self, list_id: str, order: str | None = None, remove: str | None = None,
                          dry_run: bool = True) -> str:
+        """Reemplaza el contenido completo. Se detiene si se perdería una canción sin pedirlo."""
         listing, meta, entries = self.fresh(list_id, force=True)
         total = len(entries)
         self.check_rewritable(entries)
@@ -258,6 +268,7 @@ class Playlists(Library):
     # ---------- copiar, editar, quitar de la biblioteca ----------
 
     def copy_or_merge(self, playlists: list[dict], dry_run: bool = True) -> str:
+        """Crea playlists nuevas a partir de listas leídas; las originales no se tocan."""
         if not playlists:
             raise AppError("Indica al menos una playlist nueva.")
         plans, lines = [], []
@@ -325,6 +336,7 @@ class Playlists(Library):
         return f"{summary}\n\n{check}\nRespaldo: {backup_id}"
 
     def unfollow_playlist(self, playlist: str, dry_run: bool = True) -> str:
+        """La quita de la biblioteca. Spotify no borra playlists: se puede volver a seguir."""
         pid = self.playlist_id(playlist)
         uri = f"spotify:playlist:{pid}"
         meta = self.api.get(f"/playlists/{pid}")
@@ -347,6 +359,7 @@ class Playlists(Library):
     # ---------- restaurar ----------
 
     def restore_backup(self, backup_id: str | None = None, dry_run: bool = True) -> str:
+        """Deshace un cambio según el tipo de respaldo."""
         if not backup_id:
             found = backups.recent()
             return "Respaldos (el más reciente primero):\n" + "\n".join(found) if found else "No hay respaldos."
@@ -371,6 +384,7 @@ class Playlists(Library):
         return self._restore_tracks(data, dry_run)
 
     def _restore_tracks(self, data: dict, dry_run: bool) -> str:
+        """Prueba primero lo menos invasivo: mover, luego agregar lo que falta y, al final, reescribir."""
         pid = data["playlist_id"]
         meta, current = self.read_playlist(pid, force=True)
         saved = data["tracks"]
@@ -436,6 +450,7 @@ class Playlists(Library):
         return self.confirm(pid, target, backup_id, summary)
 
     def apply_moves(self, pid: str, meta: dict, moves) -> None:
+        """Cada movimiento usa el snapshot del anterior, para fallar si alguien más la cambia."""
         snapshot = meta.get("snapshot_id")
         for start, insert_before, length in moves:
             result = self.api.request("PUT", f"/playlists/{pid}/items", json={

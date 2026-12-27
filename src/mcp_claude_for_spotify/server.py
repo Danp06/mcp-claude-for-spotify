@@ -31,6 +31,7 @@ def default_service() -> Playlists:
 
 
 def build_server(factory=default_service) -> MCPServer:
+    """Arma el servidor. `factory` permite usar un Spotify simulado en las pruebas."""
     server = MCPServer("mcp-claude-for-spotify", version=__version__, instructions=INSTRUCTIONS, log_level="WARNING")
     service = functools.cache(factory)
     lock = threading.Lock()

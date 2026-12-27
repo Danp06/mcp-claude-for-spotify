@@ -70,6 +70,8 @@ def _file_lock():
 
 
 class TokenManager:
+    """Entrega un token vigente y lo renueva cuando hace falta."""
+
     def __init__(self, http: httpx.Client, clock=time.time):
         self.http = http
         self.clock = clock
@@ -86,6 +88,7 @@ class TokenManager:
         return data
 
     def store(self, response: dict, previous: dict | None = None) -> dict:
+        """Guarda la respuesta de Spotify. Si no trae refresh_token, conserva el anterior."""
         previous = previous or {}
         data = {
             "access_token": response["access_token"],
@@ -110,6 +113,7 @@ class TokenManager:
                 return self._refresh(data)["access_token"]
 
     def _refresh(self, data: dict) -> dict:
+        """Renueva la sesión. Solo borra el token si Spotify dice que ya no sirve, no si falla la red."""
         client_id = config.client_id()
         if not client_id or not data.get("refresh_token"):
             raise LoginRequired(f"Falta información de sesión. {LOGIN_HINT}")
@@ -150,6 +154,7 @@ def open_browser(url: str) -> bool:
 
 
 def login(timeout: float = 300) -> None:
+    """Autoriza la cuenta: abre el navegador y espera la respuesta en 127.0.0.1:8888."""
     client_id = config.client_id()
     if not client_id:
         raise AppError("Falta el Client ID: `mcp-claude-for-spotify login --client-id TU_CLIENT_ID`.")

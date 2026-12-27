@@ -24,6 +24,7 @@ def _key(text):
 
 
 def parse(text):
+    """Convierte el texto en (número, artistas, energía, bpm, género), en el orden propuesto."""
     songs = []
     for row, line in enumerate(text.splitlines(), 1):
         if not line.strip():
@@ -49,6 +50,7 @@ def tempo_gap(a, b):
 
 
 def check(songs, total, removed=()):
+    """Devuelve (errores, avisos). Los errores impiden aplicar el orden; los avisos se consideran."""
     errors, notes = [], []
     numbers = [s[0] for s in songs]
     expected = set(range(1, total + 1)) - set(removed)

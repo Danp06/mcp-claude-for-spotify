@@ -21,6 +21,7 @@ def update(backup_id: str, data: dict) -> None:
 
 
 def load(backup_id: str) -> dict:
+    """Lee un respaldo. El formato estricto del ID impide salirse de la carpeta."""
     if not re.fullmatch(r"[0-9]{8}-[0-9]{6}-[0-9]{6}-[a-z_]+", backup_id):
         raise AppError("Ese identificador de respaldo no es válido.")
     data = config.read_json(config.backup_dir() / f"{backup_id}.json")

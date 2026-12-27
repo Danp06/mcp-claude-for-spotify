@@ -17,6 +17,7 @@ SCOPES = (
 
 
 def _base(env_var: str, windows_var: str, fallback: str) -> Path:
+    """Carpeta del usuario según el sistema. MCP_SPOTIFY_HOME la reemplaza (lo usan las pruebas)."""
     if os.environ.get("MCP_SPOTIFY_HOME"):
         return Path(os.environ["MCP_SPOTIFY_HOME"])
     if os.name == "nt":
@@ -53,6 +54,7 @@ def read_json(path: Path) -> dict | None:
 
 
 def client_id() -> str | None:
+    """La variable de entorno gana sobre el archivo guardado."""
     env = os.environ.get("MCP_SPOTIFY_CLIENT_ID")
     if env:
         return env.strip()

@@ -48,6 +48,7 @@ def used() -> tuple[int, int]:
 
 
 def cuts() -> list[dict]:
+    """Cortes por cuota anotados; ignora líneas dañadas."""
     found = []
     for line in _lines("cortes.log"):
         try:

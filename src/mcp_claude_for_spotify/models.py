@@ -7,6 +7,8 @@ from .errors import AppError
 
 @dataclass(frozen=True)
 class Entry:
+    """Una canción, episodio, artista, álbum o playlist, tal como se le muestra a Claude."""
+
     uri: str | None
     name: str
     artists: tuple[str, ...] = ()
@@ -83,6 +85,8 @@ def entry_from(obj: dict | None, added_at: str | None = None, is_local: bool = F
 
 @dataclass
 class Listing:
+    """Una lectura numerada. Los números valen para esta lista, aunque la playlist cambie después."""
+
     list_id: str
     source: str  # "liked", "playlist", "search", "top", "playlists"
     title: str
@@ -93,6 +97,8 @@ class Listing:
 
 @dataclass
 class Store:
+    """Las listas leídas en esta sesión (L1, L2…)."""
+
     listings: dict[str, Listing] = field(default_factory=dict)
 
     def add(self, source, title, entries, **kwargs) -> Listing:
@@ -109,6 +115,7 @@ class Store:
                 f"No tengo la lista {list_id}. Los list_id duran lo que dura la sesión: vuelve a leerla.") from None
 
     def select(self, list_id: str, numbers: str | None) -> list[Entry]:
+        """Elementos elegidos por número, en el orden pedido. Sin números, todos."""
         if numbers is not None and ":" in str(numbers):
             # de varias listas a la vez: "L5:1,L6:2-3"; un número suelto sigue en la anterior
             chosen, current = [], list_id
@@ -145,6 +152,7 @@ def parse_numbers(text: str, total: int) -> list[int]:
 
 
 def render(listing: Listing, show: str | None = None, page_size: int = 500) -> str:
+    """Texto de una lista. Muestra hasta `page_size`, aunque se hayan leído todas."""
     total = len(listing.entries)
     lines = [f"list_id={listing.list_id} · {listing.title} · {total} elementos"]
     if total:

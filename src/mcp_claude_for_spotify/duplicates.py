@@ -60,6 +60,7 @@ class ReviewGroup:
 
 
 def find(entries: list[Entry]) -> tuple[list[SafeGroup], list[ReviewGroup]]:
+    """Separa las repetidas seguras de los grupos que debe revisar el usuario."""
     numbered = [(n, e) for n, e in enumerate(entries, 1) if e.uri and e.kind == "track"]
 
     buckets = defaultdict(list)
@@ -117,6 +118,7 @@ def _related(group):
 
 
 def _reasons(entries: list[Entry]) -> list[str]:
+    """Por qué un grupo no es seguro, para mostrárselo al usuario."""
     reasons = []
     if len({normalize(e.name) for e in entries}) > 1:
         reasons.append("versiones distintas (remix, slowed, en vivo…)")

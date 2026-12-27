@@ -33,6 +33,8 @@ def chunks(seq: list, size: int):
 
 
 class Api:
+    """Única puerta a la API de Spotify: todo pasa por `request`."""
+
     def __init__(self, http: httpx.Client, tokens: TokenManager, sleep=time.sleep):
         self.http = http
         self.tokens = tokens
@@ -92,6 +94,7 @@ class Api:
         return self.request("GET", path, params=params or None)
 
     def paginate(self, path: str, limit: int, **params) -> list:
+        """Junta todas las páginas. Avanza según lo recibido, no según `limit`."""
         items, offset = [], 0
         while True:
             page = self.get(path, limit=limit, offset=offset, **params)
@@ -118,6 +121,7 @@ def _error_body(response) -> tuple[str, str | None]:
 
 
 def _api_error(method, path, response) -> ApiError:
+    """Traduce un error HTTP a un mensaje que diga qué hacer."""
     message, reason = _error_body(response)
     status = response.status_code
     if reason == "NO_ACTIVE_DEVICE":

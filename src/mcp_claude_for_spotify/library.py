@@ -17,6 +17,8 @@ def bullet(entries, limit: int = 100) -> str:
 
 
 class Library:
+    """Lecturas y cambios que no tocan el contenido de una playlist."""
+
     def __init__(self, api: Api, store: Store | None = None):
         self.api = api
         self.store = store or Store()
@@ -110,6 +112,7 @@ class Library:
         return "\n".join(lines)
 
     def find_duplicates(self, list_id: str) -> str:
+        """Informe de repetidas; no cambia nada."""
         listing = self.store.get(list_id)
         safe, review = duplicates.find(listing.entries)
         extra = sum(len(g.drop) for g in safe)
@@ -148,6 +151,8 @@ class Library:
 
     def change_library(self, operation: str, list_id: str, numbers: str, kind: str,
                        saved: bool, what: str, dry_run: bool) -> str:
+        """Agrega o quita de la biblioteca (Me gusta, artistas). Solo toca lo que no está ya así,
+        para que el respaldo deshaga exactamente lo que cambió."""
         chosen = self.store.select(list_id, numbers)
         wrong = [e for e in chosen if e.kind != kind or not e.uri or e.is_local]
         if wrong:
@@ -183,6 +188,7 @@ class Library:
 
     def playback(self, action: str, list_id: str | None = None, numbers: str | None = None,
                  device: str | None = None) -> str:
+        """Controla el reproductor. No usa vista previa: no cambia la biblioteca."""
         if action == "status":
             state = self.api.get("/me/player")
             if not state or not state.get("item"):
@@ -235,6 +241,8 @@ class Library:
         return done
 
     def _play_body(self, listing: Listing, numbers, chosen) -> dict:
+        """Qué enviar a Spotify: una playlist se reproduce como tal, para que siga con la
+        canción siguiente; una selección va como canciones sueltas."""
         first = chosen[0]
         if first.kind in ("artist", "album", "playlist"):
             if len(chosen) != 1:
