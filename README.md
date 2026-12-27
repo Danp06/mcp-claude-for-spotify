@@ -1,7 +1,27 @@
-# mcp-claude-for-spotify
+<p align="center"><img src="assets/portada.svg" alt="Curva de energía de una playlist: abrir, subir, pico, respiro, pico y cerrar" width="100%"></p>
 
-Servidor MCP local (stdio) para buscar, ordenar y controlar tu biblioteca desde Claude Code.
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.11%2B-5e5ce6" alt="Python 3.11 o superior">
+  <img src="https://img.shields.io/badge/licencia-MIT-ff7a59" alt="Licencia MIT">
+</p>
+
+Servidor MCP local para buscar, limpiar, crear y ordenar tus playlists hablando con Claude Code, con una
+skill que las arma con criterio de DJ. **Nada cambia sin mostrarte antes una vista previa.**
+
+> *English: a local MCP server and DJ skill that let Claude Code clean up, build and sequence your Spotify
+> playlists. Every change is previewed and backed up first. Docs and messages are in Spanish.*
+
 Proyecto independiente: no está afiliado a Spotify ni a Anthropic, ni respaldado por ellos.
+
+## Qué le puedes pedir
+
+| Tú dices | Lo que pasa |
+|---|---|
+| «Muéstrame las repetidas de mis Me gusta» | Separa las copias seguras de los remix y versiones que decides tú |
+| «/dj ordena esta playlist para una fiesta» | La lleva por una curva: calentar, subir, pico, respiro, pico y bajar |
+| «/dj créame dos horas para el carro» | Escoge entre lo tuyo, propone algo nuevo y la arma en olas suaves |
+| «/dj organiza mis Me gusta en listas» | Propone grupos y crea las playlists; la original no se toca |
+| «Deshaz lo último» | Lo restaura desde el respaldo que guardó antes de cambiar |
 
 ## ⚠ Léelo antes de usarlo
 
@@ -27,9 +47,11 @@ Si buscas una vía autorizada, usa el conector oficial de Spotify para Claude.
 1. En <https://developer.spotify.com/dashboard> crea una app, marca **Web API** y agrega este
    Redirect URI exacto: `http://127.0.0.1:8888/callback`. Copia el **Client ID**.
    No uses el Client Secret ni publiques tu Client ID.
-2. Descarga el repositorio, entra a su carpeta y ejecuta:
+2. Descarga el repositorio y ejecuta el instalador:
 
    ```bash
+   git clone https://github.com/Danp06/mcp-claude-for-spotify.git
+   cd mcp-claude-for-spotify
    bash instalar.sh
    ```
 
@@ -37,6 +59,21 @@ Si buscas una vía autorizada, usa el conector oficial de Spotify para Claude.
 
 La sesión dura 180 días; después vuelve a ejecutar `bash instalar.sh`. Otros comandos:
 `uv run mcp-claude-for-spotify status` y `logout`.
+
+## Modo DJ
+
+`/dj` crea, ordena, complementa y divide playlists. `instalar.sh` lo enlaza en tus skills.
+
+1. **Estima** energía, tempo y género de cada canción. La API no da esos datos, así que son
+   estimaciones de Claude, no mediciones.
+2. **Ordena** según la ocasión: previa, fiesta, gym, carro, tranquilo o para todo.
+3. **Comprueba** el resultado con un script: que no falte ni sobre ninguna, que no suene el mismo
+   artista dos veces seguidas y que no haya saltos bruscos.
+4. **Te lo muestra** y solo lo aplica cuando dices que sí.
+
+Las reglas y sus fuentes están en [criterios.md](.claude/skills/dj/criterios.md), que distingue lo que
+dice una fuente de lo que es criterio propio. No mezcla audio. Tus gustos quedan en
+`~/.config/mcp-claude-for-spotify/dj.md`, fuera del repositorio, y mandan sobre los criterios.
 
 ## Herramientas
 
@@ -46,15 +83,6 @@ La sesión dura 180 días; después vuelve a ejecutar `bash instalar.sh`. Otros 
 | Limpiar | `find_duplicates`, `remove_liked`, `save_liked` |
 | Playlists | `create_playlist`, `add_to_playlist`, `remove_from_playlist`, `move_tracks`, `rewrite_playlist`, `copy_or_merge_playlists`, `edit_playlist`, `unfollow_playlist` |
 | Otros | `follow_artist`, `unfollow_artist`, `playback`, `restore_backup`, `quota_status` |
-
-Ejemplos: «muéstrame las repetidas de mis Me gusta», «une estas dos playlists en una nueva».
-
-## Skill DJ
-
-Con `/dj` Claude ordena una playlist según la ocasión (previa, fiesta, gym, carro). `instalar.sh` la
-enlaza en tus skills. También recomienda canciones para
-complementarla y comprueba que existan. No mezcla audio: la energía y el ritmo son estimaciones. Tus gustos quedan en
-`~/.config/mcp-claude-for-spotify/dj.md`, fuera del repositorio.
 
 ## Seguridad
 
@@ -88,7 +116,12 @@ si puede que no alcance. Los registros (`peticiones.log`, `cortes.log`) quedan j
 uv run python -m unittest discover -s tests
 ```
 
-Las pruebas usan un Spotify simulado y no tocan ninguna cuenta. Dependencias fijadas en `uv.lock`.
-Probado en Linux (WSL); en macOS y Windows todavía no.
+| Carpeta | Qué hay |
+|---|---|
+| `src/mcp_claude_for_spotify/` | El servidor: `server.py` declara las herramientas; `library.py` y `playlists.py` hacen el trabajo |
+| `.claude/skills/dj/` | La skill DJ, sus criterios y el verificador de orden |
+| `tests/` | Pruebas con un Spotify simulado; no tocan ninguna cuenta |
 
-Licencia MIT.
+Dependencias fijadas en `uv.lock`. Probado en Linux (WSL); en macOS y Windows todavía no.
+
+Licencia [MIT](LICENSE).

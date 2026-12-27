@@ -36,6 +36,11 @@ class Duplicates(unittest.TestCase):
     def test_no_disponibles_sin_datos_no_cuentan(self):
         self.assertEqual(duplicates.find([entry_from(None), entry_from(None)]), ([], []))
 
+    def test_muestra_el_ano_del_album(self):
+        song = {"type": "track", "uri": "u", "name": "X", "album": {"release_date": "2004-07-13"}}
+        self.assertIn("álbum de 2004", entry_from(song).line())
+        self.assertEqual(entry_from({**song, "album": {"release_date": None}}).line(), "X")
+
     def test_numeros(self):
         self.assertEqual(parse_numbers("3,1,5-7", 10), [3, 1, 5, 6, 7])
         for bad in ("0", "11", "a", "1,1", "5-2", ""):

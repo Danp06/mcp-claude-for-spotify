@@ -62,6 +62,9 @@ def entry_from(obj: dict | None, added_at: str | None = None, is_local: bool = F
         extra = ", ".join(p for p in parts if p)
     elif kind == "album":
         extra = (obj.get("release_date") or "")[:4]
+    elif kind == "track":
+        year = ((obj.get("album") or {}).get("release_date") or "")[:4]
+        extra = f"álbum de {year}" if year.isdigit() and year != "0000" else ""
     return Entry(
         # si Spotify sustituyó la canción, la de tu biblioteca es la original
         uri=(obj.get("linked_from") or {}).get("uri") or obj.get("uri"),
